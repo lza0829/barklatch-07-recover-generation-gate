@@ -2,6 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from app.db import db
 from app.services.common import row_to_dict, rows_to_list
+from app.services import generation
 
 router = APIRouter(tags=["对读屏"])
 
@@ -16,16 +17,32 @@ def align_snapshot():
         open_miss = rows_to_list(
             conn.execute("SELECT * FROM miss_ledgers WHERE status='待补' ORDER BY id").fetchall()
         )
+        open_ledgers = rows_to_list(
+            conn.execute(
+                "SELECT * FROM generation_ledgers WHERE status=? ORDER BY id DESC",
+                (generation.LEDGER_OPEN,),
+            ).fetchall()
+        )
         recent_feeds = rows_to_list(
             conn.execute("SELECT * FROM feed_ticks ORDER BY id DESC LIMIT 12").fetchall()
         )
         recent_writes = rows_to_list(
             conn.execute("SELECT * FROM write_attempts ORDER BY id DESC LIMIT 12").fetchall()
         )
+        # 每板现役世代重放，与 boards 世代列互证。
+        replay = []
+        for b in boards:
+            state = generation.replay_active_generation(conn, b)
+            state["board_id"] = b["id"]
+            state["闩态"] = b["latch_state"]
+            replay.append(state)
         return {
+            "世代口径": generation.GENERATION_ARM,
             "板卡投影": boards,
             "开窗投影": open_windows,
             "待补漏喂": open_miss,
+            "未加代账": open_ledgers,
+            "世代重放": replay,
             "近节拍": recent_feeds,
             "近写口": recent_writes,
         }

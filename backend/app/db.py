@@ -26,6 +26,29 @@ def db():
         conn.close()
 
 
+@contextmanager
+def write_tx():
+    """写事务：显式 BEGIN IMMEDIATE，整笔成功才提交，任何异常整笔回滚。
+
+    恢复、喂狗、扳闩、核销等写口都走这里。BEGIN IMMEDIATE 让并发的
+    「恢与喂」在同一块板上串行，杜绝半截恢复、双世代与丢账。
+    """
+    conn = connect()
+    conn.isolation_level = None  # 关掉 sqlite3 的隐式事务，改由本函数显式控制
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        raise
+    finally:
+        conn.close()
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
@@ -82,6 +105,20 @@ def init_schema(conn: sqlite3.Connection) -> None:
           detail TEXT NOT NULL,
           FOREIGN KEY(board_id) REFERENCES boards(id)
         );
+        CREATE TABLE IF NOT EXISTS generation_ledgers (
+          id INTEGER PRIMARY KEY,
+          board_id INTEGER NOT NULL,
+          generation INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT '未加代',
+          kind TEXT NOT NULL DEFAULT '恢复保代',
+          opened_at TEXT NOT NULL,
+          closed_at TEXT,
+          latch_event_id INTEGER,
+          detail TEXT NOT NULL,
+          FOREIGN KEY(board_id) REFERENCES boards(id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_gen_ledger_board_status
+          ON generation_ledgers(board_id, status);
         CREATE TABLE IF NOT EXISTS events (
           id INTEGER PRIMARY KEY,
           kind TEXT NOT NULL,

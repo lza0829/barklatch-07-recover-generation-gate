@@ -39,7 +39,9 @@ export default function Feeds() {
   return (
     <div className="page">
       <h1>喂狗节拍</h1>
-      <p className="sub">每记一拍刷新最后喂狗时刻。已扳闩时须先恢复才能继续喂。</p>
+      <p className="sub">
+        每记一拍刷新最后喂狗时刻。已扳闩时须先恢复才能喂；保代口径下恢复后旧代即现役代，照常可喂并挂到未加代账。
+      </p>
       <div className="panel">
         <div className="row">
           <select value={boardId} onChange={(e) => setBoardId(Number(e.target.value))}>

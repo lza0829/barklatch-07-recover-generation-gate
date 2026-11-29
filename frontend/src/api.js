@@ -32,6 +32,15 @@ export const api = {
   tryWrite: (body) => req("/写口/试写", { method: "POST", body: JSON.stringify(body) }),
   miss: (boardId) => req(boardId ? `/漏喂?board_id=${boardId}` : "/漏喂"),
   closeMiss: (body) => req("/漏喂/关闭", { method: "POST", body: JSON.stringify(body) }),
+  generationLedgers: (boardId, status) => {
+    const q = new URLSearchParams();
+    if (boardId) q.set("board_id", boardId);
+    if (status) q.set("status", status);
+    const s = q.toString();
+    return req(`/未加代账${s ? `?${s}` : ""}`);
+  },
+  closeGenerationLedger: (body) => req("/未加代账/核销", { method: "POST", body: JSON.stringify(body) }),
+  generationState: (boardId) => req(`/世代/状态/${boardId}`),
   align: () => req("/对读"),
   settings: () => req("/板规"),
   setSetting: (body) => req("/板规", { method: "POST", body: JSON.stringify(body) }),

@@ -39,7 +39,7 @@ export default function Latch() {
     setMsg("");
     try {
       await api.recover({ board_id: Number(boardId), reason: "人工恢复" });
-      setMsg("已恢复，世代+1");
+      setMsg("已恢复：世代保持不变，已挂未加代账待核销");
       await load();
     } catch (e) {
       setErr(String(e.message || e));
@@ -49,7 +49,9 @@ export default function Latch() {
   return (
     <div className="page">
       <h1>复位闩</h1>
-      <p className="sub">超时未喂可扳闩；扳闩同时开复位窗并挂漏喂待补。恢复后节拍世代递增。</p>
+      <p className="sub">
+        超时未喂可扳闩；扳闩同时开复位窗并挂漏喂待补。恢复采用<strong>保代</strong>口径：世代不递增，恢复与「未加代账」同事务落账，核销前旧代照常可喂。
+      </p>
       <div className="panel">
         <div className="row">
           <select value={boardId} onChange={(e) => setBoardId(Number(e.target.value))}>
